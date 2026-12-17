@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: arp-speaker
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: arp-speaker
+  template:
+    metadata:
+      labels:
+        app: arp-speaker
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/hostname: arp-speaker-worker
+      containers:
+      - name: arp-speaker
+        image: arp-speaker:dev
+        imagePullPolicy: IfNotPresent
+        args:
+        - --interface
+        - eth1
+        - --vip
+        - 192.168.11.101
+        securityContext:
+          capabilities:
+            add:
+            - NET_RAW
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 32Mi
