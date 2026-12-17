@@ -63,13 +63,13 @@ func action(ctx context.Context, c *cli.Command) error {
 		vips = append(vips, ip)
 	}
 
-	slog.Info("Starting ARP speaker", "interface", ifaceName, "vips", vipStrs)
 
 	iface, err := net.InterfaceByName(ifaceName)
 	if err != nil {
 		return fmt.Errorf("failed to get interface %s: %w", ifaceName, err)
 	}
 
+	slog.Info("Starting ARP speaker", "interface", ifaceName, "interfaceMACAddress", iface.HardwareAddr.String(), "vips", vipStrs)
 	client, err := arp.Dial(iface)
 	if err != nil {
 		return fmt.Errorf("failed to dial ARP on interface %s: %w", ifaceName, err)
@@ -90,7 +90,6 @@ func action(ctx context.Context, c *cli.Command) error {
 			}
 		}
 
-		slog.Info("Received ARP packet", "who-has", pkt.TargetIP, "tellIP", pkt.SenderIP, "tellMAC", hex.EncodeToString(pkt.SenderHardwareAddr))
 		if pkt.Operation != arp.OperationRequest {
 			continue
 		}
@@ -99,13 +98,13 @@ func action(ctx context.Context, c *cli.Command) error {
 			continue
 		}
 
-		slog.Info("Received ARP packet", "who-has", pkt.TargetIP, "tellIP", pkt.SenderIP, "tellMAC", hex.EncodeToString(pkt.SenderHardwareAddr))
+		slog.Info("Received ARP packet", "who-has", pkt.TargetIP, "tellIP", pkt.SenderIP, "tellMACAddress", pkt.SenderHardwareAddr.String())
 
 		if !slices.Contains(vips, pkt.TargetIP) {
 			continue
 		}
 
-		slog.Info("Responding to ARP request", "who-has", pkt.TargetIP, "tellIP", pkt.SenderIP, "tellMAC", hex.EncodeToString(pkt.SenderHardwareAddr))
+		slog.Info("Responding to ARP request", "who-has", pkt.TargetIP, "tellIP", pkt.SenderIP, "tellMACAddress", pkt.SenderHardwareAddr.String())
 		if err := client.Reply(pkt, iface.HardwareAddr, pkt.TargetIP); err != nil {
 			return fmt.Errorf("failed to send ARP reply: %w", err)
 		}
